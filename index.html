@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Questionnaire — QCM & QRO</title>
+  <style>
+    :root{
+      --border:#e5e7eb; --muted:#6b7280; --bg:#ffffff; --soft:#f9fafb;
+      --ok:#16a34a; --ko:#dc2626; --ink:#111827;
+    }
+    body{ font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      margin:24px; line-height:1.45; color:var(--ink); background:var(--bg);
+    }
+    header{ max-width:980px; margin:0 auto 14px auto; }
+    h1{ font-size:1.45rem; margin:0 0 8px 0; display:flex; align-items:center; gap:10px; }
+    .sub{ margin:0 0 14px 0; color:var(--muted); }
+    .bar{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    button{
+      padding:9px 12px; border:1px solid #9ca3af; border-radius:12px;
+      background:var(--soft); cursor:pointer;
+    }
+    button.primary{ background:#111827; color:#fff; border-color:#111827; }
+    button:disabled{ opacity:.55; cursor:not-allowed; }
+    .meta{ margin-left:auto; color:var(--muted); font-size:.95rem; }
+
+    main{ max-width:980px; margin:14px auto 44px auto; display:flex; flex-direction:column; gap:14px; }
+    .card{
+      border:1px solid var(--border); border-radius:16px; padding:14px 14px 12px 14px;
+      background:#fff;
+    }
+    .topline{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+    .title{ margin:0; font-size:1.05rem; display:flex; align-items:center; gap:8px; }
+    .pill{
+      display:inline-block; font-size:.82rem; padding:2px 9px; border:1px solid var(--border);
+      border-radius:999px; color:var(--muted); white-space:nowrap;
+    }
+    .prompt{ margin:8px 0 10px 0; }
+    .choices{ display:flex; flex-direction:column; gap:8px; margin:10px 0 10px 0; }
+    label.choice{ display:flex; gap:10px; align-items:flex-start; }
+    input[type="checkbox"], input[type="radio"]{ margin-top:3px; transform:scale(1.1); }
+    textarea{
+      width:100%; min-height:92px; resize:vertical; padding:10px;
+      border-radius:12px; border:1px solid var(--border); font:inherit;
+    }
+    .controls{ display:flex; gap:10px; flex-wrap:wrap; margin:10px 0 6px 0; }
+    .feedback{
+      margin-top:10px; padding:10px 12px; border-radius:14px; border:1px solid var(--border);
+      background:#fafafa; white-space:pre-wrap;
+    }
+    .feedback.ok{ border-color:#86efac; background:#f0fdf4; }
+    .feedback.ko{ border-color:#fca5a5; background:#fef2f2; }
+    .muted{ color:var(--muted); }
+    .sep{ height:1px; background:var(--border); margin:10px 0; }
+
+    /* Icônes inline */
+    .ico{ width:18px; height:18px; display:inline-block; vertical-align:-3px; }
+    .ico svg{ width:18px; height:18px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>
+    <span class="ico" aria-hidden="true">
+      <!-- petit pictogramme "quiz" -->
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M7 7h10M7 12h7M7 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"
+              stroke="currentColor" stroke-width="2"/>
+      </svg>
+    </span>
+    Questionnaire — QCM & QRO
+  </h1>
+
+  <div class="bar">
+    <button class="primary" id="btnNew">Nouveau tirage</button>
+    <span class="meta" id="meta"></span>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<script>
+/** =========================
+ *  1) BANQUE DE QUESTIONS (à remplir ensuite depuis tes PDF)
+ *  ========================= */
+// =======================
+// QUESTION_BANK — PARTIE 1
+// Module 3 + Physio/Patho (semaines 1-2)
+// solutionText = explication (sans lettres, sans "Bonne(s) réponse(s)")
+// =======================
+
+const QUESTION_BANK = [
+
+  // ===== Questions du questionnaire fourni =====
+
+  {
+    id: "bio_1",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Qu’est-ce qu’une macromolécule ?",
+    choices: [
+      { text: "Une petite molécule composée d’un seul atome", correct: false },
+      { text: "Une molécule de grande taille composée de nombreux atomes", correct: true },
+      { text: "Une molécule qui ne contient pas de carbone", correct: false },
+      { text: "Un atome isolé dans le cytoplasme", correct: false }
+    ],
+    solutionText: "Une macromolécule est une grande structure composée d’un grand nombre d’atomes organisés."
+  },
+
+  {
+    id: "bio_2",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Parmi les éléments suivants, lequel n’est pas toujours un polymère ?",
+    choices: [
+      { text: "Protéine", correct: false },
+      { text: "ADN", correct: false },
+      { text: "Lipide", correct: true },
+      { text: "Polysaccharide", correct: false }
+    ],
+    solutionText: "Les lipides ne sont pas formés de longues chaînes répétitives de monomères comme les autres."
+  },
+
+  {
+    id: "bio_3",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quelle caractéristique distingue un polymère d’une autre macromolécule ?",
+    choices: [
+      { text: "Sa petite taille", correct: false },
+      { text: "Son origine exclusivement animale", correct: false },
+      { text: "Sa formation par des monomères répétés", correct: true },
+      { text: "Son absence de liaisons covalentes", correct: false }
+    ],
+    solutionText: "Un polymère est constitué d’unités répétées appelées monomères."
+  },
+
+  {
+    id: "bio_4",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quel est le monomère de base des protéines ?",
+    choices: [
+      { text: "Nucléotide", correct: false },
+      { text: "Acide aminé", correct: true },
+      { text: "Glucose", correct: false },
+      { text: "Lipide", correct: false }
+    ],
+    solutionText: "Les protéines sont des polymères d’acides aminés reliés par des liaisons peptidiques."
+  },
+
+  {
+    id: "bio_5",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quelle est la fonction principale des acides nucléiques ?",
+    choices: [
+      { text: "Fournir de l’énergie rapide", correct: false },
+      { text: "Former des structures cellulaires", correct: false },
+      { text: "Stocker et transmettre l'information génétique", correct: true },
+      { text: "Agir comme enzyme digestif", correct: false }
+    ],
+    solutionText: "L’ADN et l’ARN stockent et transmettent l’information génétique."
+  },
+
+  {
+    id: "bio_6",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quelle phrase est vraie à propos des macromolécules ?",
+    choices: [
+      { text: "Elles ne sont pas impliquées dans les réactions chimiques", correct: false },
+      { text: "Elles sont toutes identiques dans leur structure", correct: false },
+      { text: "Elles remplissent des fonctions biologiques variées", correct: true },
+      { text: "Elles sont toujours formées d’atomes d’azote", correct: false }
+    ],
+    solutionText: "Les macromolécules remplissent des rôles structuraux, énergétiques, enzymatiques et génétiques."
+  },
+
+  {
+    id: "bio_7",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quel est le nom scientifique des glucides simples ?",
+    choices: [
+      { text: "Polysaccharides", correct: false },
+      { text: "Oligosaccharides", correct: false },
+      { text: "Monosaccharides", correct: true },
+      { text: "Lipides", correct: false }
+    ],
+    solutionText: "Les glucides simples sont appelés monosaccharides (ex : glucose)."
+  },
+
+  {
+    id: "bio_8",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quelle est la formule chimique commune au glucose et au fructose ?",
+    choices: [
+      { text: "C5H10O5", correct: false },
+      { text: "C6H12O6", correct: true },
+      { text: "C2H6O", correct: false },
+      { text: "C12H22O11", correct: false }
+    ],
+    solutionText: "Le glucose et le fructose sont des hexoses de formule C6H12O6."
+  },
+
+  {
+    id: "bio_9",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Lequel des oses suivants est le plus sucré ?",
+    choices: [
+      { text: "Glucose", correct: false },
+      { text: "Galactose", correct: false },
+      { text: "Fructose", correct: true },
+      { text: "Mannose", correct: false }
+    ],
+    solutionText: "Le fructose possède un pouvoir sucrant plus élevé que les autres oses cités."
+  },
+
+  {
+    id: "bio_10",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quel ose est principalement associé aux produits laitiers ?",
+    choices: [
+      { text: "Fructose", correct: false },
+      { text: "Mannose", correct: false },
+      { text: "Glucose", correct: false },
+      { text: "Galactose", correct: true }
+    ],
+    solutionText: "Le galactose est un composant du lactose présent dans les produits laitiers."
+  },
+
+  {
+    id: "bio_11",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quelle caractéristique décrit les sucres complexes ?",
+    choices: [
+      { text: "Ils sont rapidement digérés", correct: false },
+      { text: "Ils provoquent une élévation rapide de la glycémie", correct: false },
+      { text: "Ils libèrent de l’énergie progressivement", correct: true },
+      { text: "Ils sont présents dans le miel", correct: false }
+    ],
+    solutionText: "Les sucres complexes sont digérés plus lentement et fournissent de l’énergie de manière progressive."
+  },
+
+  {
+    id: "bio_12",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quelle est la principale fonction du glycogène chez l’humain ?",
+    choices: [
+      { text: "Servir de sucre dans les fruits", correct: false },
+      { text: "Être stocké comme réserve d’énergie dans le foie et les muscles", correct: true },
+      { text: "Former les fibres alimentaires", correct: false },
+      { text: "Être utilisé uniquement par le cerveau", correct: false }
+    ],
+    solutionText: "Le glycogène est la forme de stockage du glucose chez l’humain."
+  },
+
+  {
+    id: "bio_13",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Pourquoi les fibres alimentaires ne sont-elles pas digérées ?",
+    choices: [
+      { text: "Parce qu’elles sont toxiques", correct: false },
+      { text: "Parce qu’elles sont trop sucrées", correct: false },
+      { text: "Parce que leur structure est résistante aux enzymes digestives", correct: true },
+      { text: "Parce qu’elles sont solubles dans l’eau", correct: false }
+    ],
+    solutionText: "Les fibres possèdent des liaisons que les enzymes humaines ne peuvent pas hydrolyser."
+  },
+
+  // ===== Questions supplémentaires du même thème =====
+
+  {
+    id: "bio_14",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quel type de liaison unit les acides aminés dans une protéine ?",
+    choices: [
+      { text: "Liaison glycosidique", correct: false },
+      { text: "Liaison peptidique", correct: true },
+      { text: "Liaison hydrogène", correct: false },
+      { text: "Liaison ionique", correct: false }
+    ],
+    solutionText: "Les acides aminés sont reliés entre eux par des liaisons peptidiques."
+  },
+
+  {
+    id: "bio_15",
+    type: "QCM",
+    mode: "multi",
+    icon: "🧬",
+    prompt: "Quelles macromolécules peuvent être des polymères ?",
+    choices: [
+      { text: "Protéines", correct: true },
+      { text: "Acides nucléiques", correct: true },
+      { text: "Polysaccharides", correct: true },
+      { text: "Triglycérides", correct: false }
+    ],
+    solutionText: "Protéines, ADN/ARN et polysaccharides sont constitués d’unités répétées."
+  },
+
+  {
+    id: "bio_16",
+    type: "QRO",
+    icon: "🧬",
+    prompt: "Expliquer la différence entre monosaccharide et polysaccharide.",
+    modelAnswer:
+      "Un monosaccharide est un sucre simple constitué d’une seule unité, alors qu’un polysaccharide est une chaîne de nombreux monosaccharides."
+  },
+
+  {
+    id: "bio_17",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quel polysaccharide constitue la principale réserve énergétique des plantes ?",
+    choices: [
+      { text: "Glycogène", correct: false },
+      { text: "Amidon", correct: true },
+      { text: "Cellulose", correct: false },
+      { text: "Chitine", correct: false }
+    ],
+    solutionText: "L’amidon est la principale forme de stockage du glucose chez les végétaux."
+  },
+
+  {
+    id: "bio_18",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quel élément chimique est toujours présent dans les molécules organiques ?",
+    choices: [
+      { text: "Soufre", correct: false },
+      { text: "Carbone", correct: true },
+      { text: "Fer", correct: false },
+      { text: "Calcium", correct: false }
+    ],
+    solutionText: "Les molécules organiques sont définies par la présence d’atomes de carbone."
+  },
+
+  {
+    id: "bio_19",
+    type: "QCM",
+    mode: "single",
+    icon: "🧬",
+    prompt: "Quelle macromolécule agit principalement comme enzyme ?",
+    choices: [
+      { text: "Lipide", correct: false },
+      { text: "Protéine", correct: true },
+      { text: "Glucide", correct: false },
+      { text: "Acide nucléique", correct: false }
+    ],
+    solutionText: "La majorité des enzymes sont des protéines catalysant les réactions chimiques."
+  },
+
+  {
+    id: "bio_20",
+    type: "QRO",
+    icon: "🧬",
+    prompt: "Pourquoi les polysaccharides complexes ont-ils un impact glycémique plus faible que les sucres simples ?",
+    modelAnswer:
+      "Ils nécessitent une digestion plus longue avant d’être absorbés, ce qui ralentit l’augmentation de la glycémie."
+  }
+
+];
+
+/** =========================
+ *  2) UTILS
+ *  ========================= */
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+function deepClone(obj){ return JSON.parse(JSON.stringify(obj)); }
+function escapeHtml(s){
+  if(s==null) return "";
+  return String(s)
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+}
+function sameSet(a,b){
+  const A=[...a].sort((x,y)=>x-y), B=[...b].sort((x,y)=>x-y);
+  if(A.length!==B.length) return false;
+  return A.every((v,i)=>v===B[i]);
+}
+
+/** =========================
+ *  3) ÉTAT + GÉNÉRATION
+ *  ========================= */
+let state = { questions: [] };
+
+function buildAttempt(){
+  const q = deepClone(QUESTION_BANK);
+
+  // Random questions
+  shuffle(q);
+
+  // Random choices in each QCM
+  for(const item of q){
+    if(item.type==="QCM" && Array.isArray(item.choices)) shuffle(item.choices);
+  }
+
+  state.questions = q;
+  render();
+}
+
+function metaText(){
+  const total=state.questions.length;
+  const nQCM=state.questions.filter(x=>x.type==="QCM").length;
+  const nQRO=state.questions.filter(x=>x.type==="QRO").length;
+  return `${total} exercices · ${nQCM} QCM · ${nQRO} QRO`;
+}
+
+/** =========================
+ *  4) RENDU
+ *  ========================= */
+function render(){
+  document.getElementById("meta").textContent = metaText();
+
+  const app=document.getElementById("app");
+  app.innerHTML="";
+
+  state.questions.forEach((q, idx) => {
+    const exoNum = idx+1;
+
+    const card=document.createElement("section");
+    card.className="card";
+    card.dataset.qid=q.id;
+
+    // Header
+    const modeLabel = q.type==="QCM"
+      ? (q.mode==="single" ? "QCM · 1 réponse" : "QCM · multi réponses")
+      : "QRO";
+    const icon = q.icon || (q.type==="QCM" ? "🧩" : "✍️");
+
+    card.innerHTML = `
+      <div class="topline">
+        <h3 class="title">${escapeHtml(icon)} Exercice ${exoNum}</h3>
+        <span class="pill">${modeLabel}</span>
+      </div>
+      <div class="prompt">${escapeHtml(q.prompt)}</div>
+    `;
+
+    // Body
+    if(q.type==="QCM"){
+      const list=document.createElement("div");
+      list.className="choices";
+
+      const groupName = `grp_${q.id}`;
+      q.choices.forEach((c, cidx) => {
+        const letter = String.fromCharCode(65 + cidx);
+        const inputId = `${q.id}_${cidx}`;
+
+        const row=document.createElement("label");
+        row.className="choice";
+
+        const input=document.createElement("input");
+        input.type = (q.mode==="single") ? "radio" : "checkbox";
+        input.name = groupName;
+        input.id = inputId;
+        input.dataset.correct = String(!!c.correct);
+
+        const span=document.createElement("span");
+        span.innerHTML = `<b>${letter}.</b> ${escapeHtml(c.text)}`;
+
+        row.appendChild(input);
+        row.appendChild(span);
+        list.appendChild(row);
+      });
+
+      card.appendChild(list);
+
+      // Controls: submit per QCM
+      const controls=document.createElement("div");
+      controls.className="controls";
+
+      const btn=document.createElement("button");
+      btn.className="primary";
+      btn.textContent="Soumettre";
+      btn.addEventListener("click", () => submitOneQCM(q.id));
+
+      const btnReset=document.createElement("button");
+      btnReset.textContent="Réinitialiser";
+      btnReset.addEventListener("click", () => resetOne(q.id));
+
+      controls.appendChild(btn);
+      controls.appendChild(btnReset);
+      card.appendChild(controls);
+    }
+
+    if(q.type==="QRO"){
+      const ta=document.createElement("textarea");
+      ta.placeholder="Écris ta réponse ici…";
+      ta.id = `ta_${q.id}`;
+      card.appendChild(ta);
+
+      const controls=document.createElement("div");
+      controls.className="controls";
+
+      const btn=document.createElement("button");
+      btn.className="primary";
+      btn.textContent="Soumettre";
+      btn.addEventListener("click", () => submitOneQRO(q.id));
+
+      const btnReset=document.createElement("button");
+      btnReset.textContent="Réinitialiser";
+      btnReset.addEventListener("click", () => resetOne(q.id));
+
+      controls.appendChild(btn);
+      controls.appendChild(btnReset);
+      card.appendChild(controls);
+    }
+
+    // Feedback placeholder
+    const fb=document.createElement("div");
+    fb.className="feedback";
+    fb.style.display="none";
+    fb.id = `fb_${q.id}`;
+    card.appendChild(fb);
+
+    app.appendChild(card);
+  });
+}
+
+/** =========================
+ *  5) ACTIONS : QCM / QRO
+ *  ========================= */
+function submitOneQCM(qid){
+  const q = state.questions.find(x => x.id===qid);
+  if(!q) return;
+
+  const card = document.querySelector(`[data-qid="${qid}"]`);
+  const inputs = Array.from(card.querySelectorAll("input"));
+
+  // Gather chosen and correct
+  const chosen = inputs.map((el, idx)=>({idx, checked:el.checked}))
+                       .filter(x=>x.checked).map(x=>x.idx);
+  const correctIdx = inputs.map((el, idx)=>({idx, correct:el.dataset.correct==="true"}))
+                           .filter(x=>x.correct).map(x=>x.idx);
+
+  const ok = sameSet(chosen, correctIdx);
+
+  // Disable
+  inputs.forEach(el => el.disabled = true);
+  card.querySelectorAll("button").forEach(b => { if(b.textContent==="Soumettre") b.disabled = true; });
+
+  // Feedback
+  const fb = document.getElementById(`fb_${qid}`);
+  fb.style.display="block";
+  fb.classList.remove("ok","ko");
+  fb.classList.add(ok ? "ok" : "ko");
+
+  const correctLetters = correctIdx.map(i => String.fromCharCode(65+i)).join(", ") || "—";
+  fb.textContent =
+    (ok ? "✅ Bonne réponse." : "❌ Mauvaise réponse.") + "\n\n" +
+    `Bonne(s) réponse(s) : ${correctLetters}\n` +
+    (q.solutionText ? q.solutionText : "");
+}
+
+function submitOneQRO(qid){
+  const q = state.questions.find(x => x.id===qid);
+  if(!q) return;
+
+  const card = document.querySelector(`[data-qid="${qid}"]`);
+  const ta = card.querySelector("textarea");
+  const user = (ta.value || "").trim();
+
+  ta.disabled = true;
+  card.querySelectorAll("button").forEach(b => { if(b.textContent==="Soumettre") b.disabled = true; });
+
+  const fb = document.getElementById(`fb_${qid}`);
+  fb.style.display="block";
+  fb.classList.remove("ok","ko");
+
+  fb.textContent =
+    "✅ Réponse enregistrée.\n\n" +
+    `Ta réponse : ${user ? user : "(vide)"}\n\n` +
+    `Réponse proposée : ${q.modelAnswer ? q.modelAnswer : "—"}`;
+}
+
+function resetOne(qid){
+  const card = document.querySelector(`[data-qid="${qid}"]`);
+  if(!card) return;
+
+  // reset inputs/textarea
+  card.querySelectorAll("input").forEach(el => { el.checked=false; el.disabled=false; });
+  card.querySelectorAll("textarea").forEach(el => { el.value=""; el.disabled=false; });
+
+  // reset feedback
+  const fb = document.getElementById(`fb_${qid}`);
+  if(fb){
+    fb.style.display="none";
+    fb.textContent="";
+    fb.classList.remove("ok","ko");
+  }
+
+  // re-enable submit button
+  card.querySelectorAll("button").forEach(b => b.disabled=false);
+}
+
+/** =========================
+ *  6) GLOBAL BUTTON
+ *  ========================= */
+document.getElementById("btnNew").addEventListener("click", () => buildAttempt());
+
+/** =========================
+ *  7) INIT (randomize on load)
+ *  ========================= */
+buildAttempt();
+</script>
+</body>
+</html>
